@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="images/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <title>Directions - ICT University</title>
+    <style>
+        .directions-container {
+            display: block;
+            margin-top: 20px;
+        }
+
+        .classroom-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            max-width: 100%;
+            overflow-y: auto;
+        }
+
+        .audio-btn {
+            background: #6c63ff;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .audio-btn:hover {
+            background: #5a52d5;
+        }
+
+        .audio-btn i {
+            font-size: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-add {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .btn-add:hover {
+            background: #764ba2;
+        }
+
+        .classroom-list {
+            margin-top: 20px;
+        }
+
+        .classroom-item {
+            background: #f5f5f5;
+            padding: 12px;
+            border-left: 4px solid #667eea;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .classroom-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 10px;
+        }
+
+        .classroom-item:hover {
+            background: #e8e8e8;
+            transform: translateX(5px);
+        }
+
+        .classroom-item h4 {
+            margin: 0 0 5px 0;
+            color: #333;
+        }
+
+        .classroom-item p {
+            margin: 0;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .location-info {
+            background: #e8f4f8;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #333;
+        }
+
+        .btn-get-location {
+            width: 100%;
+            padding: 10px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: background 0.3s;
+        }
+
+        .btn-get-location:hover {
+            background: #218838;
+        }
+
+        .delete-btn {\n            background: #dc3545;\n            color: white;\n            border: none;\n            padding: 5px 10px;\n            border-radius: 3px;\n            cursor: pointer;\n            font-size: 12px;\n            margin-top: 5px;\n        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .image-upload-section {
+            margin-bottom: 15px;
+        }
+
+        .image-preview {
+            width: 100%;
+            max-height: 150px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+            object-fit: cover;
+            border: 1px solid #ddd;
+        }
+
+        .image-preview.show {
+            display: block;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-input-label {
+            display: block;
+            padding: 10px;
+            background: #f0f0f0;
+            border: 2px dashed #667eea;
+            border-radius: 5px;
+            text-align: center;
+            cursor: pointer;
+            color: #667eea;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .file-input-label:hover {
+            background: #e8f4f8;
+            border-color: #764ba2;
+        }
+
+        .classroom-item img {
+            width: 100%;
+            max-height: 400px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            object-fit: cover;
+        }
+
+        .classroom-list h3 {
+            user-select: none;
+            padding: 10px;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+
+        .classroom-list h3:hover {
+            background: #f0f0f0;
+        }
+
+        @media (max-width: 1024px) {
+            .directions-container {
+                flex-direction: column;
+            }
+
+            .classroom-panel {
+                max-height: 400px;
+            }
+        }
+    </style>
+</head>
+<body class="about-page">
+    <header>
+        <img src="images/WhatsApp%20Image%202025-12-26%20at%2010.03.24_7c12efab.jpg" alt="ICT University Logo" class="logo">
+        <div class="menu-btn" id="menu-btn">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <div class="sidebar" id="sidebar">
+            <ul>
+                <li><a href="home.html">Home</a></li>
+                <li><a href="about.html">About</a></li>
+                <li><a href="hall.html">Hall</a></li>
+                <li><a href="directions.html">Directions</a></li>
+            </ul>
+        </div>
+    </header>
+    <main>
+        <h1>Directions to ICT University</h1>
+        
+        <div class="directions-container">
+            <div class="classroom-panel">
+                
+                <!-- Admin Login Section -->
+                <div id="loginSection">
+                    <h3 style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;" onclick="toggleLoginForm()">
+                        <span><i class="fas fa-lock"></i> Admin Login</span>
+                        <i id="loginChevron" class="fas fa-chevron-down"></i>
+                    </h3>
+                    <div id="loginFormContent" style="display: block; transition: all 0.3s ease;">
+                        <div class="form-group">
+                            <label for="adminName">Name *</label>
+                            <input type="text" id="adminName" placeholder="Enter your name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="adminPassword">Password *</label>
+                            <input type="password" id="adminPassword" placeholder="Enter password" required>
+                        </div>
+                        <button onclick="adminLogin()" class="btn-add" style="background: #28a745;">
+                            <i class="fas fa-sign-in-alt"></i> Login
+                        </button>
+                        <div id="loginError" style="color: red; margin-top: 10px; display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Add Classroom Form (Hidden until login) -->
+                <div id="addClassroomSection" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3><i class="fas fa-plus"></i> Add New Classroom</h3>
+                        <button onclick="adminLogout()" style="padding: 5px 15px; background: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 12px;">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </button>
+                    </div>
+                    
+                    <button class="btn-get-location" onclick="getUserLocation()">
+                        <i class="fas fa-location-arrow"></i> Get My Location
+                    </button>
+
+                    <div class="location-info">
+                        <strong>📍 Your GPS Location:</strong><br>
+                        <span id="userLocation">Click button to get location</span>
+                    </div>
+
+                    <form onsubmit="addClassroom(event)">
+                    <div class="form-group">
+                        <label for="classroomName">Classroom/Hall Name *</label>
+                        <input type="text" id="classroomName" placeholder="e.g., Mbarika Hall" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Directions/Notes</label>
+                        <input type="text" id="description" placeholder="e.g., Turn left at main corridor, next to library">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="floor">Floor *</label>
+                        <select id="floor" required>
+                            <option value="">Select Floor</option>
+                            <option value="Ground Floor">Ground Floor</option>
+                            <option value="First Floor">First Floor</option>
+                            <option value="Second Floor">Second Floor</option>
+                            <option value="Third Floor">Third Floor</option>
+                            <option value="Fourth Floor">Fourth Floor</option>
+                            <option value="Fifth Floor">Fifth Floor</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" style="display: none;">
+                        <input type="number" id="latitude" step="0.0001" value="3.8667">
+                        <input type="number" id="longitude" step="0.0001" value="11.5167">
+                    </div>
+
+                    <div class="form-group image-upload-section">
+                        <label>Upload Image (Door/Hall Photo)</label>
+                        <div class="file-input-wrapper">
+                            <label class="file-input-label" for="imageUpload">
+                                <i class="fas fa-cloud-upload-alt"></i> Click to upload or drag image
+                            </label>
+                            <input type="file" id="imageUpload" accept="image/*" onchange="previewImage(event)">
+                        </div>
+                        <img id="imagePreview" class="image-preview" alt="Preview">
+                    </div>
+
+                    <button type="submit" class="btn-add">
+                        <i class="fas fa-save"></i> Add Location
+                    </button>
+                    </form>
+                </div>
+
+                <div class="classroom-list">
+                    <h3><i class="fas fa-search"></i> Search Halls</h3>
+                    <div class="form-group">
+                        <input type="text" id="searchBox" placeholder="Search by name..." onkeyup="searchClassrooms()">
+                    </div>
+                    
+                    <h3 style="margin-top: 20px; display: flex; align-items: center; justify-content: space-between; cursor: pointer;" onclick="toggleClassroomList()">
+                        <span><i class="fas fa-list"></i> All Classrooms</span>
+                        <i class="fas fa-chevron-down" id="toggleIcon" style="transition: transform 0.3s;"></i>
+                    </h3>
+                    <div id="classroomsList" style="max-height: 500px; overflow-y: auto; display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="design.js"></script>
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:5000';
+        let map;
+        let userMarker;
+        let classroomMarkers = {};
+        let isAdminLoggedIn = false;
+
+        // Admin credentials (simple authentication)
+        const ADMIN_CREDENTIALS = {
+            'freddy': 'freddy123',
+            'brown': 'brown456'
+        };
+
+        // Audio accessibility function - reads hall descriptions aloud for blind visitors
+        function readAloud(text) {
+            // Cancel any ongoing speech
+            window.speechSynthesis.cancel();
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.9; // Slightly slower for clarity
+            utterance.pitch = 1;
+            utterance.volume = 1;
+            
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Admin Login Function
+        function adminLogin() {
+            const name = document.getElementById('adminName').value.toLowerCase();
+            const password = document.getElementById('adminPassword').value;
+            const loginError = document.getElementById('loginError');
+
+            if (ADMIN_CREDENTIALS[name] && ADMIN_CREDENTIALS[name] === password) {
+                isAdminLoggedIn = true;
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('addClassroomSection').style.display = 'block';
+                loginError.style.display = 'none';
+            } else {
+                loginError.textContent = 'Invalid name or password!';
+                loginError.style.display = 'block';
+                document.getElementById('adminPassword').value = '';
+            }
+        }
+
+        // Admin Logout Function
+        function adminLogout() {
+            isAdminLoggedIn = false;
+            document.getElementById('addClassroomSection').style.display = 'none';
+            document.getElementById('loginSection').style.display = 'block';
+            document.getElementById('loginFormContent').style.display = 'none';
+            document.getElementById('loginChevron').style.transform = 'rotate(0deg)';
+            document.getElementById('adminName').value = '';
+            document.getElementById('adminPassword').value = '';
+            document.getElementById('loginError').style.display = 'none';
+        }
+
+        // Toggle Login Form
+        function toggleLoginForm() {
+            const loginContent = document.getElementById('loginFormContent');
+            const chevron = document.getElementById('loginChevron');
+            
+            if (loginContent.style.display === 'none') {
+                loginContent.style.display = 'block';
+                chevron.style.transform = 'rotate(0deg)';
+            } else {
+                loginContent.style.display = 'none';
+                chevron.style.transform = 'rotate(-90deg)';
+            }
+        }
+
+        // Test server connection
+        function testServerConnection() {
+            console.log('Testing server connection...');
+            fetch(`${API_BASE_URL}/api/test`)
+                .then(response => response.json())
+                .then(data => {
+                    console.log('✅ Server test successful:', data);
+                })
+                .catch(error => {
+                    console.error('❌ Server connection failed:', error);
+                });
+        }
+
+        // Initialize page and load classrooms
+        function initPage() {
+            testServerConnection();
+            loadClassrooms();
+        }
+
+        // Get user location
+        function getUserLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    document.getElementById('userLocation').textContent = 
+                        `Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`;
+
+                    // Auto-fill latitude and longitude
+                    document.getElementById('latitude').value = lat.toFixed(4);
+                    document.getElementById('longitude').value = lon.toFixed(4);
+
+                    if (userMarker) {
+                        map.removeLayer(userMarker);
+                    }
+
+                    userMarker = L.circleMarker([lat, lon], {
+                        radius: 8,
+                        fillColor: "#28a745",
+                        color: "#155724",
+                        weight: 3,
+                        opacity: 1,
+                        fillOpacity: 0.8
+                    }).addTo(map).bindPopup('Your Location');
+
+                    map.setView([lat, lon], 17);
+                });
+            } else {
+                alert('Geolocation not supported by your browser');
+            }
+        }
+
+        // Load all classrooms
+        function loadClassrooms() {
+            console.log('Loading classrooms from:', `${API_BASE_URL}/api/classrooms`);
+            
+            fetch(`${API_BASE_URL}/api/classrooms`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Classrooms loaded:', data);
+                    displayClassrooms(data);
+                })
+                .catch(error => {
+                    console.error('Error loading classrooms:', error);
+                    const list = document.getElementById('classroomsList');
+                    list.innerHTML = `<p style="color: #dc3545;"><i class="fas fa-exclamation-circle"></i> Error loading classrooms: ${error.message}<br><small>Make sure the server is running on http://127.0.0.1:5000</small></p>`;
+                });
+        }
+        // Display classrooms in list
+        function displayClassrooms(classrooms) {
+            const list = document.getElementById('classroomsList');
+            list.innerHTML = '';
+
+            if (classrooms.length === 0) {
+                list.innerHTML = '<p style="color: #999;">No classrooms yet. Add one to get started!</p>';
+                return;
+            }
+
+            classrooms.forEach(classroom => {
+                const div = document.createElement('div');
+                div.className = 'classroom-item';
+                
+                let imageHTML = '';
+                if (classroom.image_path) {
+                    imageHTML = `<img src="${classroom.image_path}" alt="${classroom.name}">`;
+                }
+                
+                const audioDescription = `The ${classroom.name} is located on the ${classroom.floor || 'unspecified floor'}. ${classroom.description || 'No additional directions available'}.`;
+                
+                div.innerHTML = `
+                    ${imageHTML}
+                    <h4>${classroom.name}</h4>
+                    <p><strong>Floor:</strong> ${classroom.floor || 'Not specified'}</p>
+                    <p><strong>Directions:</strong> ${classroom.description || 'No details provided'}</p>
+                    <div class="classroom-buttons">
+                        <button class="delete-btn" onclick="deleteClassroom(${classroom.id})">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                        <button class="audio-btn" onclick="readAloud('${audioDescription.replace(/'/g, "\\'")}')"
+                            title="Listen to hall description">
+                            <i class="fas fa-volume-up"></i> Listen
+                        </button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // Preview image before upload
+        function previewImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('imagePreview');
+                    preview.src = e.target.result;
+                    preview.classList.add('show');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Add new classroom
+        function addClassroom(event) {
+            event.preventDefault();
+
+            // Check if admin is logged in
+            if (!isAdminLoggedIn) {
+                alert('You must login as admin to add classroom locations!');
+                return;
+            }
+
+            // Get form values
+            const name = document.getElementById('classroomName').value.trim();
+            
+            if (!name) {
+                alert('Please enter a classroom name');
+                return;
+            }
+
+            const floor = document.getElementById('floor').value.trim();
+            if (!floor) {
+                alert('Please select a floor');
+                return;
+            }
+
+            const classroomData = {
+                name: name,
+                building: 'Campus',
+                floor: floor,
+                description: document.getElementById('description').value.trim(),
+                image_path: null,
+                latitude: parseFloat(document.getElementById('latitude').value) || 3.8667,
+                longitude: parseFloat(document.getElementById('longitude').value) || 11.5167
+            };
+
+            const imageInput = document.getElementById('imageUpload');
+            const file = imageInput.files[0];
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    classroomData.image_path = e.target.result;
+                    submitClassroom(classroomData);
+                };
+                reader.onerror = function() {
+                    alert('Error reading image file');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                submitClassroom(classroomData);
+            }
+        }
+
+        function submitClassroom(classroomData) {
+            console.log('Submitting classroom:', classroomData);
+            
+            fetch(`${API_BASE_URL}/api/classroom`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(classroomData)
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Success:', data);
+                    alert('Location added successfully!');
+                    document.querySelector('form').reset();
+                    document.getElementById('imagePreview').classList.remove('show');
+                    document.getElementById('userLocation').textContent = 'Click button to get location';
+                    loadClassrooms();
+                })
+                .catch(error => {
+                    console.error('Error details:', error);
+                    alert('Error adding location: ' + error.message);
+                });
+        }
+
+        // Delete classroom
+        function deleteClassroom(id) {
+            if (confirm('Are you sure you want to delete this classroom?')) {
+                fetch(`${API_BASE_URL}/api/classroom/${id}`, {
+                    method: 'DELETE'
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        alert('Classroom deleted successfully!');
+                        loadClassrooms();
+                    })
+                    .catch(error => {
+                        console.error('Error deleting classroom:', error);
+                        alert('Error deleting classroom. Please try again.');
+                    });
+            }
+        }
+
+        // Search classrooms
+        function searchClassrooms() {
+            const searchTerm = document.getElementById('searchBox').value.toLowerCase().trim();
+            const items = document.querySelectorAll('.classroom-item');
+            
+            if (searchTerm === '') {
+                // Show all if search is empty
+                items.forEach(item => item.style.display = 'block');
+                return;
+            }
+            
+            items.forEach(item => {
+                const name = item.querySelector('h4').textContent.toLowerCase();
+                const description = item.querySelector('p').textContent.toLowerCase();
+                
+                if (name.includes(searchTerm) || description.includes(searchTerm)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        // Toggle classroom list visibility
+        function toggleClassroomList() {
+            const classroomsList = document.getElementById('classroomsList');
+            const toggleIcon = document.getElementById('toggleIcon');
+            
+            if (classroomsList.style.display === 'none') {
+                classroomsList.style.display = 'block';
+                toggleIcon.style.transform = 'rotate(180deg)';
+            } else {
+                classroomsList.style.display = 'none';
+                toggleIcon.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', initPage);
+    </script>
+</body>
+</html>

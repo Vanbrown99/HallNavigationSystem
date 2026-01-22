@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University GPS Navigation</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        #map {
+            flex: 1;
+            position: relative;
+        }
+
+        .sidebar {
+            width: 350px;
+            background: white;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.2);
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .sidebar h2 {
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .classroom-item {
+            background: #f5f5f5;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 4px solid #667eea;
+        }
+
+        .classroom-item:hover {
+            background: #e8e8e8;
+            transform: translateX(5px);
+        }
+
+        .classroom-item h3 {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .classroom-item p {
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .classroom-item .coords {
+            color: #999;
+            font-size: 11px;
+        }
+
+        .location-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.3s;
+        }
+
+        .location-btn:hover {
+            background: #764ba2;
+        }
+
+        .info-box {
+            background: #e8f4f8;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: 40%;
+                box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
+            }
+
+            #map {
+                height: 60%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="map"></div>
+        <div class="sidebar">
+            <h2><i class="fas fa-compass"></i> University Guide</h2>
+            <button class="location-btn" onclick="getUserLocation()">
+                <i class="fas fa-location-arrow"></i> Get My Location
+            </button>
+            <div class="info-box">
+                <strong>Your Location:</strong><br>
+                <span id="userLocation">Click button to get location</span>
+            </div>
+            <h3 style="margin-top: 20px; color: #333;">Nearby Classrooms:</h3>
+            <div id="classroomList"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let map;
+        let userMarker;
+        let classroomMarkers = [];
+        
+        // API base URL - Change this if running on a different server
+        const API_BASE_URL = 'http://127.0.0.1:5000';
+
+        // Initialize map
+        function initMap() {
+            // Default location (ICT University - Yaounde, Cameroon)
+            const defaultLat = 3.8667;
+            const defaultLon = 11.5167;
+
+            map = L.map('map').setView([defaultLat, defaultLon], 15);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            loadClassrooms();
+        }
+
+        // Get user's current location
+        function getUserLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    document.getElementById('userLocation').textContent = 
+                        `Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`;
+
+                    if (userMarker) {
+                        map.removeLayer(userMarker);
+                    }
+
+                    userMarker = L.circleMarker([lat, lon], {
+                        radius: 8,
+                        fillColor: "#667eea",
+                        color: "#764ba2",
+                        weight: 3,
+                        opacity: 1,
+                        fillOpacity: 0.8
+                    }).addTo(map);
+
+                    map.setView([lat, lon], 17);
+
+                    // Find nearby classrooms
+                    findNearbyClassrooms(lat, lon);
+                });
+            } else {
+                alert('Geolocation not supported by your browser');
+            }
+        }
+
+        // Load all classrooms from database
+        function loadClassrooms() {
+            fetch(`${API_BASE_URL}/api/classrooms`)
+                .then(response => response.json())
+                .then(data => {
+                    displayClassrooms(data);
+                    addClassroomMarkers(data);
+                })
+                .catch(error => console.error('Error loading classrooms:', error));
+        }
+
+        // Add classroom markers to map
+        function addClassroomMarkers(classrooms) {
+            classroomMarkers.forEach(marker => map.removeLayer(marker));
+            classroomMarkers = [];
+
+            classrooms.forEach(classroom => {
+                const marker = L.marker([classroom.latitude, classroom.longitude], {
+                    icon: L.icon({
+                        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+                        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                        iconSize: [25, 41],
+                        iconAnchor: [12, 41],
+                        popupAnchor: [1, -34],
+                        shadowSize: [41, 41]
+                    })
+                }).bindPopup(`<strong>${classroom.name}</strong><br>${classroom.description}`);
+
+                classroomMarkers.push(marker);
+                marker.addTo(map);
+            });
+        }
+
+        // Display classrooms in sidebar
+        function displayClassrooms(classrooms) {
+            const list = document.getElementById('classroomList');
+            list.innerHTML = '';
+
+            classrooms.forEach(classroom => {
+                const div = document.createElement('div');
+                div.className = 'classroom-item';
+                div.innerHTML = `
+                    <h3>${classroom.name}</h3>
+                    <p>${classroom.building || 'Building'} - Floor ${classroom.floor || 'N/A'}</p>
+                    <p>${classroom.description || ''}</p>
+                    <div class="coords">Lat: ${classroom.latitude.toFixed(4)}, Lon: ${classroom.longitude.toFixed(4)}</div>
+                `;
+                div.onclick = () => {
+                    map.setView([classroom.latitude, classroom.longitude], 18);
+                };
+                list.appendChild(div);
+            });
+        }
+
+        // Find nearby classrooms
+        function findNearbyClassrooms(lat, lon) {
+            fetch(`${API_BASE_URL}/api/nearby`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    latitude: lat,
+                    longitude: lon,
+                    radius: 0.05
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        const nearbyText = `Found ${data.length} nearby classrooms`;
+                        console.log(nearbyText);
+                    }
+                })
+                .catch(error => console.error('Error finding nearby classrooms:', error));
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', initMap);
+    </script>
+</body>
+</html>
